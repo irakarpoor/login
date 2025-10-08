@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Secure Auth</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .user-info {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+            text-align: left;
+        }
+
+        .user-info p {
+            margin: 0.5rem 0;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin: 0.5rem;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Secure Dashboard</h1>
+        <div class="user-info" id="userInfo">
+            <p><strong>Welcome!</strong> You are securely logged in.</p>
+            <p><strong>Session:</strong> <span id="sessionStatus">Active</span></p>
+            <p><strong>Connection:</strong> <span id="connectionType">Checking...</span></p>
+        </div>
+        
+        <button onclick="getUserProfile()">View Profile</button>
+        <button class="btn-secondary" onclick="checkSecurity()">Security Check</button>
+        <button onclick="logout()">Logout</button>
+        
+        <div id="message" style="margin-top: 1rem;"></div>
+    </div>
+
+    <script>
+        // Check if connection is secure
+        if (window.location.protocol !== 'https:') {
+            document.getElementById('connectionType').innerHTML = 
+                '<span style="color: red;">⚠️ INSECURE (HTTP)</span>';
+        } else {
+            document.getElementById('connectionType').innerHTML = 
+                '<span style="color: green;">🔒 SECURE (HTTPS)</span>';
+        }
+
+        async function getUserProfile() {
+            try {
+                const response = await fetch('/api/users/profile', {
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('userInfo').innerHTML = `
+                        <p><strong>Username:</strong> ${data.user.username}</p>
+                        <p><strong>Email:</strong> ${data.user.email}</p>
+                        <p><strong>Member since:</strong> ${new Date(data.user.createdAt).toLocaleDateString()}</p>
+                        <p><strong>Connection:</strong> <span style="color: green;">🔒 SECURE (HTTPS)</span></p>
+                    `;
+                } else {
+                    showMessage('Failed to load profile', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('Error loading profile', 'error');
+            }
+        }
+
+        async function checkSecurity() {
+            const checks = {
+                https: window.location.protocol === 'https:',
+                cookies: navigator.cookieEnabled,
+                localStorage: typeof(Storage) !== "undefined"
+            };
+
+            let message = '<strong>Security Check:</strong><br>';
+            message += checks.https ? '✅ HTTPS Connection<br>' : '❌ Insecure HTTP<br>';
+            message += checks.cookies ? '✅ Cookies Enabled<br>' : '❌ Cookies Disabled<br>';
+            message += checks.localStorage ? '✅ Local Storage Available<br>' : '❌ No Local Storage<br>';
+
+            showMessage(message, checks.https ? 'success' : 'error');
+        }
+
+        async function logout() {
+            try {
+                // Get CSRF token first
+                const csrfResponse = await fetch('/api/auth/csrf-token', {
+                    credentials: 'include'
+                });
+                const csrfData = await csrfResponse.json();
+
+                const response = await fetch('/api/auth/logout', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfData.csrfToken
+                    }
+                });
+
+                if (response.ok) {
+                    window.location.href = '/login';
+                } else {
+                    showMessage('Logout failed', 'error');
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                showMessage('Logout error', 'error');
+            }
+        }
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = text;
+            messageDiv.style.color = type === 'error' ? '#dc3545' : '#28a745';
+            messageDiv.style.padding = '0.5rem';
+            messageDiv.style.borderRadius = '5px';
+            messageDiv.style.backgroundColor = type === 'error' ? '#f8d7da' : '#d4edda';
+            
+            setTimeout(() => {
+                messageDiv.innerHTML = '';
+                messageDiv.style.backgroundColor = 'transparent';
+            }, 5000);
+        }
+
+        // Auto-check security on load
+        checkSecurity();
+    </script>
+</body>
+</html>

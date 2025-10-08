@@ -1,0 +1,36 @@
+{
+  "name": "secure-auth-system",
+  "version": "1.0.0",
+  "description": "Secure authentication system with Express and MongoDB",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js",
+    "dev:https": "nodemon server/server.js",
+    "ssl:generate": "cd ssl && openssl genrsa -out key.pem 2048 && openssl req -new -key key.pem -out csr.pem && openssl x509 -req -days 365 -in csr.pem -signkey key.pem -out cert.pem && rm csr.pem",
+    "security:audit": "npm audit && npx snyk test && npx nodejsscan scan -d .",
+    "test:security": "npx mocha tests/security.test.js --timeout 10000"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-mongo": "^4.6.0",
+    "cookie-parser": "^1.4.6",
+    "csurf": "^1.11.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^6.10.0",
+    "express-session": "^1.17.3",
+    "express-sslify": "^1.2.0",
+    "express-validator": "^7.0.1",
+    "helmet": "^7.0.0",
+    "helmet-csp": "^3.4.0",
+    "mongoose": "^7.5.0",
+    "sanitize-html": "^2.11.0"
+  },
+  "devDependencies": {
+    "chai": "^4.3.7",
+    "mocha": "^10.2.0",
+    "nodemon": "^3.0.1",
+    "snyk": "^1.1198.0"
+  }
+}

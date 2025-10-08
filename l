@@ -1,0 +1,4 @@
+NODE_ENV=development
+PORT=3005
+MONGODB_URI=mongodb+srv://mobaison21_db_user:hbvoe3Q5dRJm4IDq@loginsecure.ps91s62.mongodb.net/?retryWrites=true&w=majority&appName=loginsecure
+SESSION_SECRET=12345ira6789kapoor12345ira6789kapoor12345ira6789kapoor12345ira6789kapoor
